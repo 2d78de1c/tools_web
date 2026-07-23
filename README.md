@@ -1,147 +1,69 @@
-# Linux Terminal Tools - 终端风格工具集
+# Linux Tools
 
-一个基于Vue 3 + Vite构建的Linux终端风格Web工具集合，提供多种实用工具，全部采用命令行界面操作。
+一个运行在浏览器中的 Linux 风格终端工具集。页面首次打开时只显示终端提示符，所有数据都在浏览器本地处理，不会上传。
 
-## 🚀 功能特性
+终端固定适配当前屏幕，不产生页面滚动；输出超过可视区域时会自动移除最旧内容，只保留最新日志。命令输入行持续保持焦点，复制终端内容或重新回到页面后会自动回焦。
 
-### 核心功能
-- **终端风格界面**：黑底绿字的经典Linux终端外观
-- **命令行操作**：所有工具都通过命令行方式使用
-- **历史命令**：支持上下箭头键查看历史命令
-- **本地处理**：所有计算都在浏览器本地完成，保护隐私
+## 启动
 
-### 可用工具
-1. **Base64工具** - Base64编码/解码
-2. **密码生成器** - 生成安全密码
-3. **UUID生成器** - 生成UUID
-4. **哈希计算工具** - 支持MD5, SHA1, SHA256, SHA512算法
-5. **JSON处理工具** - 格式化、压缩、验证JSON
-6. **隐私协议页面** - 查看项目隐私政策
-
-## 🛠️ 技术栈
-
-- **前端框架**: Vue 3 + Composition API
-- **构建工具**: Vite
-- **路由**: Vue Router 4
-- **UI组件**: Naive UI (部分使用)
-- **加密库**: Crypto-js, js-md5
-- **样式**: CSS3 + 终端风格设计
-
-## 📦 项目结构
-
-```
-src/
-├── App.vue                 # 主应用组件
-├── main.js                 # 应用入口
-├── style.css              # 全局样式
-├── components/             # 组件目录
-│   ├── Home.vue           # 首页组件
-│   ├── Base64Tool.vue     # Base64工具
-│   ├── PasswordGenerator.vue # 密码生成器
-│   ├── UuidGenerator.vue  # UUID生成器
-│   ├── HashService.vue    # 哈希计算工具
-│   ├── JsonTool.vue       # JSON处理工具
-│   ├── PrivacyPolicy.vue # 隐私协议
-│   ├── Header.vue         # 头部组件
-│   └── Footer.vue         # 底部组件
-└── router/
-    └── index.js           # 路由配置
-```
-
-## 🎯 使用方法
-
-### 启动项目
 ```bash
 npm install
 npm run dev
 ```
 
-### 基本命令
-在终端中输入以下命令使用对应工具：
-- `base64` - 打开Base64工具
-- `password` - 打开密码生成器
-- `uuid` - 打开UUID生成器
-- `hash` - 打开哈希计算工具
-- `json` - 打开JSON处理工具
-- `privacy` - 查看隐私协议
-- `help` - 显示帮助信息
-- `clear` - 清空终端
+打开页面后输入：
 
-### 工具具体用法
-每个工具内部都有详细的帮助命令，输入 `help` 查看具体用法。
+```text
+guest@linux-tools:~$ help
+```
 
-## 📋 已完成功能
+## 工具命令
 
-### ✅ 视觉风格调整
-- [x] 创建全局终端样式（黑底绿字）
-- [x] 重构App.vue为终端布局
-- [x] 移除现代UI组件，使用简单HTML元素
+```text
+hash <md5|sha1|sha256|sha384|sha512> <字符串>
+uuid generate [数量]
+base64 <encode|decode> <文本>
+json <format|compress|validate> <JSON>
+password generate [长度] [数量] [--symbols] [--exclude <字符>]
+```
 
-### ✅ 交互方式调整
-- [x] 重构Home组件为命令行界面
-- [x] 添加命令输入和输出显示区域
-- [x] 实现命令历史功能
+示例：
 
-### ✅ 组件重构
-- [x] 重构Base64工具为命令行模式
-- [x] 重构密码生成工具为命令行模式
-- [x] 重构UUID生成工具为命令行模式
-- [x] 重构Hash计算工具为命令行模式
-- [x] 重构JSON工具为命令行模式
+```text
+hash sha256 "hello world"
+uuid generate 5
+base64 encode "你好"
+json format {"ready":true}
+password generate 20 3 --symbols
+```
 
-### ✅ 功能增强
-- [x] 添加help命令显示可用工具
-- [x] 实现清屏功能
-- [x] 修复双击复制功能失效问题
-- [x] 修复粘贴功能，确保正确追加而不是替换
-- [x] 删除所有自动聚焦逻辑，需要手动点击输入
+## 终端命令
 
-### ✅ 性能优化
-- [x] 简化UI组件减少渲染开销
-- [x] 优化命令执行性能
+```text
+help [命令]   显示帮助
+man <命令>    显示命令说明
+ls            列出可用工具
+history       显示命令历史
+clear/reset   清空屏幕
+pwd           显示当前目录
+whoami        显示当前用户
+date          显示当前时间
+echo [文本]   输出文本
+```
 
-## 🚧 待完成功能
+键盘操作：
 
-### 🔄 功能增强
-- [ ] 添加命令自动补全功能
-- [ ] 实现主题切换功能（深色/浅色模式）
-- [ ] 添加更多终端工具（如：时间戳转换、URL编码等）
-- [ ] 实现命令别名功能
-- [ ] 添加命令提示功能
+- `Enter`：执行命令
+- `↑` / `↓`：浏览历史命令
+- `Tab`：补全命令
+- `Ctrl+C`：中断当前输入
+- `Ctrl+L`：清空终端屏幕
 
-### 🔄 用户体验优化
-- [ ] 优化移动端适配
-- [ ] 添加键盘快捷键说明
-- [ ] 实现命令执行动画效果
-- [ ] 添加加载状态指示器
+## 验证
 
-### 🔄 技术优化
-- [ ] 添加单元测试
-- [ ] 实现PWA功能
-- [ ] 优化打包体积
-- [ ] 添加错误边界处理
+```bash
+npm test
+npm run build
+```
 
-## 🔧 开发指南
-
-### 添加新工具
-1. 在 `src/components/` 目录下创建新的Vue组件
-2. 实现命令行界面和功能逻辑
-3. 在 `src/router/index.js` 中添加路由
-4. 在 `App.vue` 中添加对应的命令处理
-
-### 样式规范
-- 使用终端风格：黑底绿字 (#000000背景, #00ff00文字)
-- 保持命令行一致性：统一的提示符和输入样式
-- 响应式设计：确保在不同设备上良好显示
-
-## 📄 许可证
-
-MIT License
-
-## 🤝 贡献
-
-欢迎提交Issue和Pull Request来改进这个项目！
-
-## 📞 联系
-
-如有问题或建议，请联系：privacy@zhangzehao.com
+核心命令逻辑位于 `src/services/terminalTools.js`，使用 Node.js 内置测试框架进行边界验证。
