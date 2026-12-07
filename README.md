@@ -1,69 +1,36 @@
-# Linux Tools
+# 实用工具箱
 
-一个运行在浏览器中的 Linux 风格终端工具集。页面首次打开时只显示终端提示符，所有数据都在浏览器本地处理，不会上传。
+基于 Vue 3 和 Naive UI 的中文网页小工具，首页为随机密码生成器。桌面端从顶部导航切换六项工具，手机端使用「工具目录」，也可以收藏各工具的链接。
 
-终端固定适配当前屏幕，不产生页面滚动；输出超过可视区域时会自动移除最旧内容，只保留最新日志。命令输入行持续保持焦点，复制终端内容或重新回到页面后会自动回焦。
+| 工具 | 入口 | 功能 |
+| --- | --- | --- |
+| 随机密码生成 | `#password` | 选择字符组、自定义符号和排除字符，设置长度与数量，生成并复制密码。 |
+| IP 归属查询 | `#ip` | 输入公网 IPv4 或 IPv6 查询网络归属。 |
+| UUID 生成 | `#uuid` | 一次生成 1 至 100 个 UUID v4。 |
+| Hash 计算 | `#hash` | 对 UTF-8 原文计算 MD5、SHA-1、SHA-256、SHA-384 或 SHA-512。 |
+| Base64 编解码 | `#base64` | 编码或解码 UTF-8 文本，支持多行输入。 |
+| JSON 格式化 | `#json` | 格式化、压缩或校验 JSON，保留原始数值、转义和重复键。 |
 
-## 启动
+密码用浏览器的 Web Crypto 随机数生成。勾选「记录历史」后，生成记录只放在当前页面的内存中，可手动清除，刷新页面后也会清空。UUID、Hash、Base64 和 JSON 同样在本机处理。
+
+IP 查询在用户提交后向 IPQuery 发送输入的公网地址，查询结果取决于提供方数据和可用性。归属地是网络位置估计。详见 [IPQuery API 文档](https://ipquery.io/developers/api)。
+
+## 开发与验证
+
+项目使用 Node.js 22.14.0 和 npm。
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
-
-打开页面后输入：
-
-```text
-guest@linux-tools:~$ help
-```
-
-## 工具命令
-
-```text
-hash <md5|sha1|sha256|sha384|sha512> <字符串>
-uuid generate [数量]
-base64 <encode|decode> <文本>
-json <format|compress|validate> <JSON>
-password generate [长度] [数量] [--symbols] [--exclude <字符>]
-```
-
-示例：
-
-```text
-hash sha256 "hello world"
-uuid generate 5
-base64 encode "你好"
-json format {"ready":true}
-password generate 20 3 --symbols
-```
-
-## 终端命令
-
-```text
-help [命令]   显示帮助
-man <命令>    显示命令说明
-ls            列出可用工具
-history       显示命令历史
-clear/reset   清空屏幕
-pwd           显示当前目录
-whoami        显示当前用户
-date          显示当前时间
-echo [文本]   输出文本
-```
-
-键盘操作：
-
-- `Enter`：执行命令
-- `↑` / `↓`：浏览历史命令
-- `Tab`：补全命令
-- `Ctrl+C`：中断当前输入
-- `Ctrl+L`：清空终端屏幕
-
-## 验证
 
 ```bash
 npm test
 npm run build
+npx playwright install chromium
+npm run test:browser
 ```
 
-核心命令逻辑位于 `src/services/terminalTools.js`，使用 Node.js 内置测试框架进行边界验证。
+## 静态部署
+
+将 `dist/` 内容部署到站点根目录或子目录。站点内通过 URL 片段切换工具。旧路径（如 `hash-service/`）有独立的跳转页，静态服务器应支持目录索引及末尾斜杠重定向。
