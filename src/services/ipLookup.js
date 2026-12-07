@@ -134,7 +134,6 @@ export async function lookupIp(value, { signal, fetcher = globalThis.fetch } = {
     region: readField(data.location?.state),
     city: readField(data.location?.city),
     organization: readField(data.isp?.org),
-    isp: readField(data.isp?.isp),
     asn: readField(data.isp?.asn),
     timezone: readField(data.location?.timezone)
   }

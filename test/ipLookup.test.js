@@ -85,7 +85,7 @@ test('仅请求单个指定地址并保留查询来源提供的字段', async ()
     assert.equal(options.referrerPolicy, 'no-referrer')
     return Response.json({
       ip: '8.8.4.4',
-      isp: { asn: 'AS15169', org: 'Google LLC', isp: 'Google LLC' },
+      isp: { asn: 'AS15169', org: 'Google LLC', isp: 'Example ISP' },
       location: { country: 'United States', state: 'California', city: 'Mountain View' }
     })
   }
@@ -97,7 +97,6 @@ test('仅请求单个指定地址并保留查询来源提供的字段', async ()
     region: 'California',
     city: 'Mountain View',
     organization: 'Google LLC',
-    isp: 'Google LLC',
     asn: 'AS15169',
     timezone: ''
   })
@@ -118,11 +117,12 @@ test('接受 IPv6 的等价写法并允许部分字段缺失', async () => {
   assert.equal(output.organization, '')
 })
 
-test('未收录与返回空归属字段的地址都报告无记录，仍保留仅含运营商的记录', async () => {
+test('没有可展示字段时报告无记录，仍保留仅含 ASN 的记录', async () => {
   const address = '8.8.4.4'
   const noRecord = [
     () => new Response('', { status: 404 }),
-    () => Response.json({ ip: address, location: { country: '   ' }, isp: {} })
+    () => Response.json({ ip: address, location: { country: '   ' }, isp: {} }),
+    () => Response.json({ ip: address, isp: { isp: 'Example ISP' } })
   ]
   for (const fetcher of noRecord) {
     await assert.rejects(lookupIp(address, { fetcher }), { code: 'not-found' })

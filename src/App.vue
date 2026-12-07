@@ -9,7 +9,7 @@ import './style.css'
 
 const tools = [
   { id: 'password', name: '密码生成', title: '随机密码生成', group: '生成工具', icon: 'key', description: '选择字符和长度，批量生成密码并复制结果。' },
-  { id: 'ip', name: 'IP 归属查询', group: '网络工具', icon: 'globe', description: '查询公网 IPv4 或 IPv6 地址的归属地、运营商与时区。' },
+  { id: 'ip', name: 'IP 归属查询', group: '网络工具', icon: 'globe', description: '查询公网 IPv4 或 IPv6 地址的归属地、网络组织、ASN 和时区。' },
   { id: 'uuid', name: 'UUID 生成', group: '生成工具', icon: 'fingerprint', description: '批量生成 UUID v4，每行一个，可一次复制。' },
   { id: 'hash', name: 'Hash 计算', group: '文本工具', icon: 'hash', description: '选择算法，计算 UTF-8 文本的摘要值。' },
   { id: 'base64', name: 'Base64 编解码', group: '文本工具', icon: 'code', description: '在 UTF-8 文本与 Base64 之间转换，支持中文和多行文本。' },

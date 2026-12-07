@@ -11,7 +11,6 @@ const resultFields = [
   { key: 'country', label: '国家 / 地区' },
   { key: 'region', label: '省 / 州' },
   { key: 'city', label: '城市' },
-  { key: 'isp', label: '网络运营商' },
   { key: 'organization', label: '网络组织' },
   { key: 'asn', label: 'ASN' },
   { key: 'timezone', label: '时区' }

@@ -153,7 +153,7 @@ test('IP 只在主动提交有效公网地址时查询，并可在限流后重�
       headers,
       json: {
         ip: address,
-        isp: { asn: 'AS15169', org: 'Google LLC', isp: 'Google LLC' },
+        isp: { asn: 'AS15169', org: 'Google LLC', isp: 'Example ISP' },
         location: {
           country: 'United States',
           state: 'California',
@@ -184,7 +184,9 @@ test('IP 只在主动提交有效公网地址时查询，并可在限流后重�
 
   await submit.click()
   await expect(page.getByText('Mountain View', { exact: true })).toBeVisible()
+  await expect(page.getByText('Google LLC', { exact: true })).toBeVisible()
   await expect(page.getByText('AS15169', { exact: true })).toBeVisible()
+  await expect(page.getByText('网络运营商', { exact: true })).toHaveCount(0)
   expect(requests).toEqual([lookupURL, lookupURL])
 
   await page.getByRole('button', { name: '清空', exact: true }).click()
