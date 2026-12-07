@@ -42,7 +42,7 @@ test('IANA 的公网协议例外与相邻保留地址按各自前缀判定', () 
   }
 })
 
-test('全球单播范围内的未分配空段不会发送给第三方', async () => {
+test('全球单播范围内的未分配空段不会发送给查询服务', async () => {
   const allocated = [
     '2001:200::1', '2001:fff::1', '2001:1200::1', '2001:4dff::1', '2001:5000::1', '2001:8000::1',
     '2003:3fff::1', '241f::1', '2610:1ff::1', '2620:1ff::1', '263f::1', '2c0f::1'
@@ -60,7 +60,7 @@ test('全球单播范围内的未分配空段不会发送给第三方', async ()
   assert.equal(requests, 0)
 })
 
-test('私有、共享、保留、组播与文档地址无须请求第三方', async () => {
+test('私有、共享、保留、组播与文档地址无须请求查询服务', async () => {
   let requests = 0
   const fetcher = () => { requests += 1 }
   const reserved = [
@@ -79,68 +79,82 @@ test('私有、共享、保留、组播与文档地址无须请求第三方', as
 test('仅请求单个指定地址并保留查询来源提供的字段', async () => {
   const signal = new AbortController().signal
   const fetcher = async (url, options) => {
-    assert.equal(url, 'https://api.ipquery.io/8.8.4.4')
+    assert.equal(url, 'https://ip.zhangzehao.com/ip2location?ip=8.8.4.4')
     assert.equal(options.signal, signal)
     assert.equal(options.credentials, 'omit')
     assert.equal(options.referrerPolicy, 'no-referrer')
     return Response.json({
       ip: '8.8.4.4',
-      isp: { asn: 'AS15169', org: 'Google LLC', isp: 'Example ISP' },
-      location: { country: 'United States', state: 'California', city: 'Mountain View' }
+      status: 'ok',
+      country: '美国',
+      country_code: 'US',
+      region: 'California',
+      city: 'Mountain View',
+      organization: 'Google LLC',
+      asn: 15169,
+      timezone: '-08:00'
     })
   }
 
   assert.deepEqual(await lookupIp(' 8.8.4.4 ', { signal, fetcher }), {
     address: '8.8.4.4',
     version: 'IPv4',
-    country: 'United States',
+    country: '美国',
     region: 'California',
     city: 'Mountain View',
     organization: 'Google LLC',
     asn: 'AS15169',
-    timezone: ''
+    timezone: '-08:00'
   })
 })
 
 test('接受 IPv6 的等价写法并允许部分字段缺失', async () => {
   const fetcher = async (url) => {
-    assert.equal(url, 'https://api.ipquery.io/2001:4860:4860::8888')
+    assert.equal(url, 'https://ip.zhangzehao.com/ip2location?ip=2001%3A4860%3A4860%3A%3A8888')
     return Response.json({
       ip: '2001:4860:4860:0000:0000:0000:0000:8888',
-      location: { country: 'United States', city: null }
+      status: 'ok', country_code: 'US', city: null
     })
   }
   const output = await lookupIp('2001:4860:4860::8888', { fetcher })
   assert.equal(output.version, 'IPv6')
-  assert.equal(output.country, 'United States')
+  assert.equal(output.country, 'US')
   assert.equal(output.city, '')
   assert.equal(output.organization, '')
+  assert.equal(output.asn, '')
+  assert.equal(output.timezone, '')
 })
 
 test('没有可展示字段时报告无记录，仍保留仅含 ASN 的记录', async () => {
   const address = '8.8.4.4'
   const noRecord = [
     () => new Response('', { status: 404 }),
-    () => Response.json({ ip: address, location: { country: '   ' }, isp: {} }),
-    () => Response.json({ ip: address, isp: { isp: 'Example ISP' } })
+    () => Response.json({ ip: address, status: 'not_found' }),
+    () => Response.json({ ip: address, status: 'ok', country: '   ', region: '-', asn: 0 })
   ]
   for (const fetcher of noRecord) {
     await assert.rejects(lookupIp(address, { fetcher }), { code: 'not-found' })
   }
-  const fetcher = () => Response.json({ ip: address, isp: { asn: 'AS15169' } })
+  const fetcher = () => Response.json({ ip: address, status: 'ok', asn: 'AS15169' })
   const output = await lookupIp(address, { fetcher })
   assert.equal(output.asn, 'AS15169')
   assert.equal(output.country, '')
-  const codeOnly = () => Response.json({ ip: address, location: { country_code: 'US' } })
-  assert.equal((await lookupIp(address, { fetcher: codeOnly })).country, 'US')
+})
+
+test('解析服务对地址的错误判定，并拒绝状态矛盾的成功结果', async () => {
+  const ip = '8.8.4.4'
+  const response = (status, httpStatus) => () => Response.json({ ip, status }, { status: httpStatus })
+  await assert.rejects(lookupIp(ip, { fetcher: response('invalid_ip', 400) }), { code: 'invalid-address' })
+  await assert.rejects(lookupIp(ip, { fetcher: response('non_public', 200) }), { code: 'reserved-address' })
+  await assert.rejects(lookupIp(ip, { fetcher: response('ok', 400) }), { code: 'service' })
 })
 
 test('区分限额、网络错误及无效响应', async () => {
   const limited = () => new Response('', { status: 429 })
   const unavailable = () => new Response('', { status: 503 })
   const badJson = () => new Response('Not JSON')
-  const unexpected = () => Response.json({ ip: '1.1.1.1' })
-  const malformed = () => Response.json({ ip: '8.8.4.4', isp: [], location: 'unknown' })
+  const unexpected = () => Response.json({ ip: '1.1.1.1', status: 'ok', country_code: 'US' })
+  const malformed = () => Response.json({ ip: '8.8.4.4', status: 'unknown', country_code: 'US' })
   const offline = () => { throw new TypeError('Network failed') }
 
   await assert.rejects(lookupIp('8.8.4.4', { fetcher: limited }), { code: 'rate-limit' })

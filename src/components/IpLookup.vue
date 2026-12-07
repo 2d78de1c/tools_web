@@ -99,8 +99,9 @@ onBeforeUnmount(cancelLookup)
         </div>
         <p id="ip-lookup-privacy" class="lookup-note">
           <ToolIcon name="shield" :size="16" />
-          <span>提交后，输入的地址会发送给 <a href="https://ipquery.io/developers/api" target="_blank"
-            rel="noopener noreferrer">IPQuery</a>。提供方可看到连接来源，归属地为网络位置估计。</span>
+          <span>提交后，ip.zhangzehao.com 会收到查询地址和连接来源。归属地为估算值，数据来自
+            <a href="https://db-ip.com/" target="_blank" rel="noopener noreferrer">DB-IP</a> 和
+            <a href="https://www.ip2location.com/" target="_blank" rel="noopener noreferrer">IP2Location LITE</a>。</span>
         </p>
       </form>
     </NCard>

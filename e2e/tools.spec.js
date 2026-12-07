@@ -132,7 +132,7 @@ test('连续复制两条密码时，较晚返回的旧请求不会改动当前�
 
 test('IP 只在主动提交有效公网地址时查询，并可在限流后重试', async ({ page, baseURL }) => {
   const address = '8.8.4.4'
-  const lookupURL = `https://api.ipquery.io/${address}`
+  const lookupURL = `https://ip.zhangzehao.com/ip2location?ip=${address}`
   const requests = []
   const { promise: releaseResponse, resolve: respond } = Promise.withResolvers()
   const siteOrigin = new URL(baseURL).origin
@@ -153,13 +153,13 @@ test('IP 只在主动提交有效公网地址时查询，并可在限流后重�
       headers,
       json: {
         ip: address,
-        isp: { asn: 'AS15169', org: 'Google LLC', isp: 'Example ISP' },
-        location: {
-          country: 'United States',
-          state: 'California',
-          city: 'Mountain View',
-          timezone: 'America/Los_Angeles'
-        }
+        status: 'ok',
+        country: '美国',
+        region: 'California',
+        city: 'Mountain View',
+        organization: 'Google LLC',
+        asn: 15169,
+        timezone: '-08:00'
       }
     })
   })
@@ -200,10 +200,13 @@ test('编辑 IP 地址会取消旧查询并清空旧结果，新的地址需要�
     window.ipRequests = []
     const fetch = window.fetch.bind(window)
     window.fetch = (url, options) => {
-      if (!String(url).startsWith('https://api.ipquery.io/')) return fetch(url, options)
+      const requestURL = new URL(url, location.href)
+      if (requestURL.origin !== 'https://ip.zhangzehao.com' || requestURL.pathname !== '/ip2location') {
+        return fetch(url, options)
+      }
       const { promise, resolve } = Promise.withResolvers()
       window.ipRequests.push({ signal: options.signal, complete: () => resolve(Response.json({
-        ip: String(url).split('/').pop(), location: { city: '测试城市' }
+        ip: requestURL.searchParams.get('ip'), status: 'ok', city: '测试城市'
       })) })
       return promise
     }

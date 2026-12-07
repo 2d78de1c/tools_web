@@ -13,7 +13,7 @@
 
 密码用浏览器的 Web Crypto 随机数生成。勾选「记录历史」后，生成记录只放在当前页面的内存中，可手动清除，刷新页面后也会清空。UUID、Hash、Base64 和 JSON 同样在本机处理。
 
-IP 查询在用户提交后向 IPQuery 发送输入的公网地址，查询结果取决于提供方数据和可用性。归属地是网络位置估计。详见 [IPQuery API 文档](https://ipquery.io/developers/api)。
+IP 查询在用户提交后调用自建接口 `GET https://ip.zhangzehao.com/ip2location?ip=<公网地址>`。服务使用本地数据库查询国家、省州、城市、网络组织、ASN 和时区。归属地是网络位置估计。数据来源为 [DB-IP City Lite](https://db-ip.com/db/download/ip-to-city-lite)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）和 [IP2Location LITE](https://lite.ip2location.com/)（[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)）。
 
 ## 开发与验证
 

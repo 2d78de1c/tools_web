@@ -1,6 +1,9 @@
-const LOOKUP_ENDPOINT = 'https://api.ipquery.io/'
+const LOOKUP_ENDPOINT = 'https://ip.zhangzehao.com/ip2location'
 const IPV4_ADDRESS = /^(?:0|[1-9]\d{0,2})(?:\.(?:0|[1-9]\d{0,2})){3}$/
 const IPV6_ADDRESS = /^[\da-f:.]+$/i
+const INVALID_ADDRESS_MESSAGE = '请输入有效的 IPv4 或 IPv6 地址。'
+const RESERVED_ADDRESS_MESSAGE = '该地址属于私有或保留范围，无法查询公网归属地。'
+const NOT_FOUND_MESSAGE = '查询服务没有此地址的归属记录。'
 
 class IpLookupError extends Error {
   constructor(code, message) {
@@ -68,31 +71,35 @@ export function parsePublicIp(value) {
     const octets = address.split('.').map(Number)
     if (octets.every((octet) => octet <= 255)) {
       if (isPublicIpv4(octets)) return { address, version: 'IPv4' }
-      throw new IpLookupError('reserved-address', '该地址属于私有或保留范围，无法查询公网归属地。')
+      throw new IpLookupError('reserved-address', RESERVED_ADDRESS_MESSAGE)
     }
   }
 
   const ipv6 = address.length <= 45 ? normalizeIpv6(address) : ''
   if (ipv6) {
     if (isPublicIpv6(ipv6)) return { address: ipv6, version: 'IPv6' }
-    throw new IpLookupError('reserved-address', '该地址属于私有或保留范围，无法查询公网归属地。')
+    throw new IpLookupError('reserved-address', RESERVED_ADDRESS_MESSAGE)
   }
-  throw new IpLookupError('invalid-address', '请输入有效的 IPv4 或 IPv6 地址。')
+  throw new IpLookupError('invalid-address', INVALID_ADDRESS_MESSAGE)
 }
 
 function readField(value) {
-  return typeof value === 'string' ? value.trim() : ''
+  const field = typeof value === 'string' ? value.trim() : ''
+  return field === '-' ? '' : field
 }
 
-function isRecord(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
+function formatAsn(value) {
+  const digits = typeof value === 'number' ? String(value) : readField(value).replace(/^AS/i, '')
+  if (!/^\d{1,10}$/.test(digits)) return ''
+  const number = Number(digits)
+  return number > 0 && number <= 4294967295 ? `AS${number}` : ''
 }
 
 export async function lookupIp(value, { signal, fetcher = globalThis.fetch } = {}) {
   const { address, version } = parsePublicIp(value)
   let response
   try {
-    response = await fetcher(`${LOOKUP_ENDPOINT}${address}`, {
+    response = await fetcher(`${LOOKUP_ENDPOINT}?ip=${encodeURIComponent(address)}`, {
       signal,
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
@@ -104,12 +111,12 @@ export async function lookupIp(value, { signal, fetcher = globalThis.fetch } = {
     throw new IpLookupError('network', '无法连接到查询服务，请检查网络后重试。')
   }
   if (response.status === 404) {
-    throw new IpLookupError('not-found', '查询服务没有此地址的归属记录。')
+    throw new IpLookupError('not-found', NOT_FOUND_MESSAGE)
   }
   if (response.status === 429) {
     throw new IpLookupError('rate-limit', '查询服务请求过多，请稍后再试。')
   }
-  if (!response.ok) {
+  if (!response.ok && response.status !== 400) {
     throw new IpLookupError('service', '查询服务暂不可用，请稍后再试。')
   }
 
@@ -122,23 +129,26 @@ export async function lookupIp(value, { signal, fetcher = globalThis.fetch } = {
   }
   const reportedAddress = readField(data?.ip)
   const matchedAddress = version === 'IPv6' ? normalizeIpv6(reportedAddress) : reportedAddress
-  if (matchedAddress !== address || data?.error) {
+  if (matchedAddress !== address) {
     throw new IpLookupError('service', '查询服务未返回此地址的结果，请稍后再试。')
   }
-  if (!isRecord(data.location) && !isRecord(data.isp)) {
+  if (data.status === 'invalid_ip') throw new IpLookupError('invalid-address', INVALID_ADDRESS_MESSAGE)
+  if (data.status === 'non_public') throw new IpLookupError('reserved-address', RESERVED_ADDRESS_MESSAGE)
+  if (data.status === 'not_found') throw new IpLookupError('not-found', NOT_FOUND_MESSAGE)
+  if (!response.ok || data.status !== 'ok') {
     throw new IpLookupError('service', '查询服务返回了无法读取的数据，请稍后再试。')
   }
 
   const details = {
-    country: readField(data.location?.country) || readField(data.location?.country_code),
-    region: readField(data.location?.state),
-    city: readField(data.location?.city),
-    organization: readField(data.isp?.org),
-    asn: readField(data.isp?.asn),
-    timezone: readField(data.location?.timezone)
+    country: readField(data.country) || readField(data.country_code),
+    region: readField(data.region),
+    city: readField(data.city),
+    organization: readField(data.organization),
+    asn: formatAsn(data.asn),
+    timezone: readField(data.timezone)
   }
   if (!Object.values(details).some(Boolean)) {
-    throw new IpLookupError('not-found', '查询服务没有此地址的归属记录。')
+    throw new IpLookupError('not-found', NOT_FOUND_MESSAGE)
   }
   return { address, version, ...details }
 }
