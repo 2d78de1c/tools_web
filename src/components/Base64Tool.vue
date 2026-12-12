@@ -132,7 +132,7 @@ input { margin: 0; width: 14px; height: 14px; accent-color: #418ede; cursor: poi
   textarea { min-height: 154px; font-size: 16px; padding: 10px 12px; }
   textarea::placeholder { font-size: 14px; }
   .result { flex-basis: 100%; order: 1; }
-  .result:has(:only-child:empty) { display: none; }
+  .result:has(> [role="status"]:only-child:empty) { display: none; }
 }
 @media (max-width: 440px) {
   .toolbar { justify-content: space-between; gap: 6px; }
