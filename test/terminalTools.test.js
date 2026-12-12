@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import test from 'node:test'
-import { calculateHash, convertBase64, generatePasswords, runToolCommand } from '../src/services/terminalTools.js'
+import { calculateHash, convertBase64, generatePasswords, processJson, runToolCommand } from '../src/services/terminalTools.js'
 
 test('hash 命令计算已知 SHA-256 摘要', () => {
   const output = runToolCommand('hash', 'hash sha256 "hello world"')
@@ -43,6 +43,23 @@ test('Base64 支持 UTF-8 往返和空文本', () => {
 
   assert.equal(decoded.result, '你好，Linux')
   assert.equal(empty.result, '')
+})
+
+test('Base64 默认整段处理，启用多行时逐行转换并保留空白和换行符', () => {
+  assert.equal(convertBase64('encode', 'A\nB'), 'QQpC')
+  assert.equal(convertBase64('decode', 'QQ\npC'), 'A\nB')
+
+  const raw = '\n 中文 \r\n\r\n😀\rB\n'
+  const encoded = '\nIOS4reaWhyA=\r\n\r\n8J+YgA==\rQg==\n'
+  assert.equal(convertBase64('encode', raw, true), encoded)
+  assert.equal(convertBase64('decode', encoded, true), raw)
+  assert.equal(convertBase64('decode', '', true), '')
+})
+
+test('Base64 逐行转换时按原始行号报告错误，包含空行', () => {
+  assert.throws(() => convertBase64('decode', 'YQ==\r\n\n@', true), /第 3 行：输入不是有效的 Base64/)
+  assert.throws(() => convertBase64('decode', 'YQ==\r/w==', true), /第 2 行：Base64 解码结果不是有效的 UTF-8/)
+  assert.throws(() => convertBase64('encode', '\n\uD800', true), /第 2 行：输入含有不成对的 UTF-16/)
 })
 
 test('Base64 保留 UTF-8 文本开头的 U+FEFF', () => {
@@ -113,6 +130,33 @@ test('JSON 命令仍拒绝语法无效的输入', () => {
   for (const operation of ['format', 'compress', 'validate']) {
     assert.throws(() => runToolCommand('json', `json ${operation} [1,]`), SyntaxError)
   }
+})
+
+test('JSON 转义与去转义只处理一层，保留原有换行、空白和反斜杠', () => {
+  const input = ' {\n  "键": "C:\\\\tmp", "id": 9007199254740993\n} '
+  const escaped = processJson('escape', input).result
+  assert.equal(escaped, String.raw` {\n  \"键\": \"C:\\\\tmp\", \"id\": 9007199254740993\n} `)
+  assert.equal(processJson('unescape', escaped).result, input)
+  assert.equal(processJson('unescape', JSON.stringify(input)).result, input)
+  assert.equal(processJson('unescape', input).result, input)
+  assert.equal(processJson('unescape', '{\n  \\"a\\": \\"b\\"\n}').result, '{\n  "a": "b"\n}')
+  assert.throws(() => processJson('unescape', String.raw`\q`), SyntaxError)
+})
+
+test('Unicode 编码和还原支持中文、非 ASCII 字符与代理对', () => {
+  const input = '{"中文":"é😀","id":9007199254740993,"id":1e309}'
+  const encoded = processJson('chineseToUnicode', input).result
+  assert.equal(encoded, String.raw`{"\u4e2d\u6587":"\u00e9\ud83d\ude00","id":9007199254740993,"id":1e309}`)
+  assert.equal(processJson('unicodeToChinese', encoded).result, input)
+  assert.equal(processJson('unicodeToChinese', String.raw`\u4F60\u597D\uD83D\uDE00`).result, '你好😀')
+})
+
+test('Unicode 还原保留字面量、JSON 特殊字符、孤立代理项和无效编码', () => {
+  const raw = String.raw`["\\u4e2d","\\\u6587","\u000A\u0022\u005C","\uD800a\uDC00"]`
+  const decoded = processJson('unicodeToChinese', raw).result
+  assert.equal(decoded, String.raw`["\\u4e2d","\\文","\u000A\u0022\u005C","\uD800a\uDC00"]`)
+  assert.deepEqual(JSON.parse(decoded), JSON.parse(raw))
+  assert.equal(processJson('unicodeToChinese', String.raw`\u12zz`).result, String.raw`\u12zz`)
 })
 
 test('UUID 命令生成指定数量的 RFC 4122 v4 值', () => {

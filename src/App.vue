@@ -1,19 +1,22 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { NConfigProvider, zhCN } from 'naive-ui'
 import PasswordTool from './components/PasswordTool.vue'
 import IpLookup from './components/IpLookup.vue'
+import Base64Tool from './components/Base64Tool.vue'
 import TextTool from './components/TextTool.vue'
 import ToolIcon from './components/ToolIcon.vue'
 import './style.css'
+
+const JsonTool = defineAsyncComponent(() => import('./components/JsonTool.vue'))
 
 const tools = [
   { id: 'password', name: '密码生成', title: '随机密码生成', group: '生成工具', icon: 'key', description: '选择字符和长度，批量生成密码并复制结果。' },
   { id: 'ip', name: 'IP 归属查询', group: '网络工具', icon: 'globe', description: '查询公网 IPv4 或 IPv6 地址的归属地、网络组织、ASN 和时区。' },
   { id: 'uuid', name: 'UUID 生成', group: '生成工具', icon: 'fingerprint', description: '批量生成 UUID v4，每行一个，可一次复制。' },
   { id: 'hash', name: 'Hash 计算', group: '文本工具', icon: 'hash', description: '选择算法，计算 UTF-8 文本的摘要值。' },
-  { id: 'base64', name: 'Base64 编解码', group: '文本工具', icon: 'code', description: '在 UTF-8 文本与 Base64 之间转换，支持中文和多行文本。' },
-  { id: 'json', name: 'JSON 格式化', group: '文本工具', icon: 'braces', description: '格式化、压缩或验证 JSON，保留原始数值精度。' }
+  { id: 'base64', name: 'Base64 编解码', group: '文本工具', icon: 'code', description: '在 UTF-8 文本与 Base64 之间转换。勾选「多行」可逐行编解码。' },
+  { id: 'json', name: 'JSON 格式化', group: '文本工具', icon: 'braces', description: '校验、格式化或压缩 JSON，支持转义和 Unicode 转换。' }
 ]
 
 const theme = {
@@ -89,7 +92,11 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', syncLocation))
         </header>
         <KeepAlive><PasswordTool v-if="active.id === 'password'" /></KeepAlive>
         <IpLookup v-if="active.id === 'ip'" />
-        <KeepAlive><TextTool v-if="active.id !== 'ip' && active.id !== 'password'" :key="active.id" :tool="active.id" /></KeepAlive>
+        <KeepAlive>
+          <Base64Tool v-if="active.id === 'base64'" />
+          <JsonTool v-else-if="active.id === 'json'" />
+          <TextTool v-else-if="active.id !== 'ip' && active.id !== 'password'" :key="active.id" :tool="active.id" />
+        </KeepAlive>
       </main>
     </div>
   </NConfigProvider>

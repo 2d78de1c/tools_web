@@ -4,7 +4,7 @@ export function cancelPendingCopy() {
   currentAttempt++
 }
 
-export async function copyText(text, element) {
+export async function writeClipboard(text) {
   const attempt = ++currentAttempt
   let copied = false
   try {
@@ -13,8 +13,22 @@ export async function copyText(text, element) {
   } catch {
     // Browsers can deny clipboard access; allow the user to copy the selected result.
   }
-  if (attempt !== currentAttempt || !element?.isConnected || element.textContent !== text) return 'cancelled'
-  if (copied) return 'copied'
+  if (attempt !== currentAttempt) return 'cancelled'
+  return copied ? 'copied' : 'failed'
+}
+
+export async function copyText(text, element) {
+  const status = await writeClipboard(text)
+  if (status === 'cancelled' || !element?.isConnected) return 'cancelled'
+  // Textareas expose their editable content with LF line endings.
+  const isTextarea = element.tagName === 'TEXTAREA'
+  if (isTextarea ? element.value !== text.replace(/\r\n?/g, '\n') : element.textContent !== text) return 'cancelled'
+  if (status === 'copied') return 'copied'
+  if (isTextarea && text) {
+    element.focus()
+    element.select()
+    return 'selected'
+  }
   const selection = element.ownerDocument.getSelection()
   if (!selection || !text) return 'failed'
   const range = element.ownerDocument.createRange()

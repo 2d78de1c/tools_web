@@ -1,29 +1,21 @@
 <script setup>
-import { computed, onDeactivated, ref, watch } from 'vue'
+import { onDeactivated, ref, watch } from 'vue'
 import { NAlert, NButton, NCard, NInput } from 'naive-ui'
 import ToolIcon from './ToolIcon.vue'
-import { calculateHash, convertBase64, generateUuids, processJson } from '../services/terminalTools.js'
+import { calculateHash, generateUuids } from '../services/terminalTools.js'
 import { cancelPendingCopy, copyText } from '../services/copyText.js'
 
 const props = defineProps({ tool: { type: String, required: true } })
-const options = {
-  hash: [['sha256', 'SHA-256'], ['sha384', 'SHA-384'], ['sha512', 'SHA-512'], ['sha1', 'SHA-1'], ['md5', 'MD5']],
-  base64: [['encode', '编码'], ['decode', '解码']],
-  json: [['format', '格式化'], ['compress', '压缩'], ['validate', '验证']]
-}
+const algorithms = [['sha256', 'SHA-256'], ['sha384', 'SHA-384'], ['sha512', 'SHA-512'], ['sha1', 'SHA-1'], ['md5', 'MD5']]
 
-const mode = ref(options[props.tool]?.[0][0])
+const mode = ref(algorithms[0][0])
 const text = ref('')
 const count = ref(1)
 const result = ref(null)
 const error = ref('')
 const feedback = ref('')
 const output = ref(null)
-const action = computed(() => {
-  if (props.tool === 'uuid') return '生成 UUID'
-  if (props.tool === 'hash') return '计算 Hash'
-  return options[props.tool].find(([value]) => value === mode.value)[1]
-})
+const action = props.tool === 'uuid' ? '生成 UUID' : '计算 Hash'
 
 watch([text, count, mode], () => {
   cancelPendingCopy()
@@ -41,12 +33,10 @@ function run() {
     switch (props.tool) {
       case 'uuid': result.value = generateUuids(count.value).join('\n'); break
       case 'hash': result.value = calculateHash(mode.value, text.value); break
-      case 'base64': result.value = convertBase64(mode.value, text.value); break
-      case 'json': result.value = processJson(mode.value, text.value).result; break
     }
   } catch (cause) {
     result.value = null
-    error.value = cause instanceof SyntaxError ? 'JSON 语法错误：' + cause.message : cause.message
+    error.value = cause.message
   }
 }
 
@@ -81,16 +71,16 @@ async function copy() {
         </div>
         <template v-else>
           <div>
-            <label class="pane-label" for="tool-mode">{{ tool === 'hash' ? '算法' : '操作' }}</label>
+            <label class="pane-label" for="tool-mode">算法</label>
             <select id="tool-mode" v-model="mode" class="native-field">
-              <option v-for="[value, label] in options[tool]" :key="value" :value="value">{{ label }}</option>
+              <option v-for="[value, label] in algorithms" :key="value" :value="value">{{ label }}</option>
             </select>
           </div>
           <div>
-            <label class="pane-label" for="text-input">{{ tool === 'json' ? 'JSON 文本' : '输入文本' }}</label>
+            <label class="pane-label" for="text-input">输入文本</label>
             <NInput v-model:value="text" type="textarea" :rows="6"
               :input-props="{ id: 'text-input', spellcheck: false, autocapitalize: 'off' }"
-              :placeholder="tool === 'json' ? '粘贴 JSON 文本' : '在此输入或粘贴文本'" />
+              placeholder="在此输入或粘贴文本" />
           </div>
         </template>
         <NButton type="primary" attr-type="submit"><template #icon><ToolIcon name="arrow-right" /></template>{{ action }}</NButton>
