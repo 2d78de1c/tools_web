@@ -9,6 +9,7 @@ import ToolIcon from './components/ToolIcon.vue'
 import './style.css'
 
 const JsonTool = defineAsyncComponent(() => import('./components/JsonTool.vue'))
+const CurlTool = defineAsyncComponent(() => import('./components/CurlTool.vue'))
 
 const tools = [
   { id: 'password', name: '密码生成', title: '随机密码生成', group: '生成工具', icon: 'key', description: '选择字符和长度，批量生成密码并复制结果。' },
@@ -16,7 +17,8 @@ const tools = [
   { id: 'uuid', name: 'UUID 生成', group: '生成工具', icon: 'fingerprint', description: '批量生成 UUID v4，每行一个，可一次复制。' },
   { id: 'hash', name: 'Hash 计算', group: '文本工具', icon: 'hash', description: '选择算法，计算 UTF-8 文本的摘要值。' },
   { id: 'base64', name: 'Base64 编解码', group: '文本工具', icon: 'code', description: '在 UTF-8 文本与 Base64 之间转换。勾选「多行」可逐行编解码。' },
-  { id: 'json', name: 'JSON 格式化', group: '文本工具', icon: 'braces', description: '校验、格式化或压缩 JSON，支持转义和 Unicode 转换。' }
+  { id: 'json', name: 'JSON 格式化', group: '文本工具', icon: 'braces', description: '粘贴 JSON 即可自动校验和格式化，支持压缩、转义和 Unicode 转换。' },
+  { id: 'curl', name: 'cURL 转 Python', group: '网络工具', icon: 'terminal', description: '粘贴 cURL 命令，自动生成使用 requests 的 Python 代码。' }
 ]
 
 const theme = {
@@ -81,7 +83,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', syncLocation))
           </nav>
         </div>
       </header>
-      <main id="tool-content" ref="main" tabindex="-1" class="tool-workspace">
+      <main id="tool-content" ref="main" tabindex="-1" class="tool-workspace" :class="{ 'json-workspace': active.id === 'json' }">
         <div class="breadcrumb"><ToolIcon name="grid" :size="13" />工具目录 <ToolIcon name="chevron-right" :size="9" /> {{ active.group }}</div>
         <header class="page-heading">
           <div>
@@ -95,6 +97,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', syncLocation))
         <KeepAlive>
           <Base64Tool v-if="active.id === 'base64'" />
           <JsonTool v-else-if="active.id === 'json'" />
+          <CurlTool v-else-if="active.id === 'curl'" />
           <TextTool v-else-if="active.id !== 'ip' && active.id !== 'password'" :key="active.id" :tool="active.id" />
         </KeepAlive>
       </main>

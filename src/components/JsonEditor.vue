@@ -1,20 +1,40 @@
 <script setup>
 import { onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { EditorState } from '@codemirror/state'
-import { EditorView, keymap, lineNumbers, placeholder } from '@codemirror/view'
-import { defaultKeymap, history, historyKeymap, selectAll } from '@codemirror/commands'
-import { bracketMatching, foldGutter, foldInside, foldKeymap, foldService, syntaxHighlighting, syntaxTree } from '@codemirror/language'
+import { Compartment, StateEffect, StateField } from '@codemirror/state'
+import { Decoration, EditorView, highlightActiveLine, keymap, lineNumbers, placeholder } from '@codemirror/view'
+import { defaultKeymap, history, historyKeymap, isolateHistory, selectAll } from '@codemirror/commands'
+import { bracketMatching, foldAll, foldGutter, foldInside, foldKeymap, foldService, syntaxHighlighting, syntaxTree, unfoldAll } from '@codemirror/language'
 import { json } from '@codemirror/lang-json'
 import { classHighlighter } from '@lezer/highlight'
 import triangle from '../assets/octicons/triangle-down.svg'
 
 const props = defineProps({
-  readonly: Boolean,
-  text: { type: String, default: '' }
+  wrap: Boolean,
+  errorAt: Number
 })
-const emit = defineEmits(['edit', 'format'])
+const emit = defineEmits(['change', 'edit', 'format'])
 const host = ref(null)
+const wrapping = new Compartment()
+const markError = StateEffect.define()
 let view
+
+const errorHighlight = StateField.define({
+  create: () => Decoration.none,
+  update(value, transaction) {
+    if (transaction.docChanged) return Decoration.none
+    for (const effect of transaction.effects) {
+      if (!effect.is(markError)) continue
+      const pos = effect.value
+      if (pos == null) return Decoration.none
+      const line = transaction.newDoc.lineAt(pos)
+      const marks = [Decoration.line({ class: 'json-error-line' }).range(line.from)]
+      if (pos < line.to) marks.push(Decoration.mark({ class: 'json-error-char' }).range(pos, pos + 1))
+      return Decoration.set(marks)
+    }
+    return value
+  },
+  provide: field => EditorView.decorations.from(field)
+})
 
 // CodeMirror normally offers folding only for nodes spanning several lines.
 function foldCompactJson(state) {
@@ -36,38 +56,72 @@ function foldMarker(open) {
 onMounted(() => {
   view = new EditorView({
     parent: host.value,
-    doc: props.text,
     extensions: [
       json(), lineNumbers(), foldService.of(foldCompactJson), foldGutter({ markerDOM: foldMarker }),
-      bracketMatching(), syntaxHighlighting(classHighlighter),
+      bracketMatching(), syntaxHighlighting(classHighlighter), wrapping.of(props.wrap ? EditorView.lineWrapping : []),
       EditorView.contentAttributes.of({
-        'aria-label': props.readonly ? 'JSON 结果' : 'JSON 文本',
-        'aria-readonly': String(props.readonly),
+        'aria-label': 'JSON 文本',
         autocapitalize: 'off', spellcheck: 'false', tabindex: '0'
       }),
-      props.readonly ? [EditorState.readOnly.of(true), EditorView.editable.of(false)] : [
-        placeholder('在此输入或粘贴 JSON 文本'),
-        history(),
-        keymap.of([{ key: 'Mod-Enter', run: () => { emit('format'); return true } }, ...historyKeymap]),
-        EditorView.updateListener.of(update => {
-          if (update.docChanged) emit('edit', update.state.doc.lines)
-        })
-      ],
-      keymap.of([...defaultKeymap, ...foldKeymap])
+      placeholder('在此输入或粘贴 JSON 文本'),
+      history(), highlightActiveLine(), errorHighlight,
+      keymap.of([
+        { key: 'Mod-Enter', run: () => { emit('format'); return true } },
+        ...historyKeymap, ...defaultKeymap, ...foldKeymap
+      ]),
+      EditorView.updateListener.of(update => {
+        if (!update.docChanged) return
+        const isEvent = name => update.transactions.some(tr => tr.isUserEvent(name))
+        emit('change', update.state.doc)
+        if (!isEvent('convert')) {
+          emit('edit', {
+            pasted: isEvent('input.paste'),
+            atEnd: update.state.selection.main.head === update.state.doc.length,
+            undo: isEvent('undo') || isEvent('redo')
+          })
+        }
+      })
     ]
   })
 })
 onActivated(() => view.requestMeasure())
 onBeforeUnmount(() => view.destroy())
 
-function replace(text) {
+// Formatting only changes whitespace. Keep the selection next to the same token
+// when formatting a draft while the user is typing.
+function mappedPosition(before, after, pos) {
+  if (pos === before.length) return after.length
+  let j = 0
+  for (let i = 0; i < pos; i++) {
+    if (before[i] !== after[j]) {
+      if (/\s/.test(before[i])) continue
+      while (j < after.length && /\s/.test(after[j])) j++
+    }
+    j++
+  }
+  return j
+}
+
+function replace(text, keepCursor = false) {
+  const before = view.state.doc.toString()
+  if (before === text) return
+  const { anchor, head } = view.state.selection.main
+  const start = keepCursor ? mappedPosition(before, text, anchor) : 0
   view.dispatch({
     changes: { from: 0, to: view.state.doc.length, insert: text },
-    selection: { anchor: 0 },
-    effects: EditorView.scrollIntoView(0, { y: 'start', x: 'start' })
+    selection: { anchor: start, head: keepCursor && head !== anchor ? mappedPosition(before, text, head) : start },
+    userEvent: 'convert',
+    annotations: isolateHistory.of('full'),
+    scrollIntoView: keepCursor && view.hasFocus
   })
+  if (!keepCursor) {
+    view.scrollDOM.scrollTop = 0
+    view.scrollDOM.scrollLeft = 0
+  }
 }
-watch(() => props.text, replace)
+
+watch(() => props.wrap, wrap => view.dispatch({ effects: wrapping.reconfigure(wrap ? EditorView.lineWrapping : []) }))
+watch(() => props.errorAt, pos => view.dispatch({ effects: markError.of(pos) }))
 
 function focus(position = 0) {
   const anchor = Math.min(position, view.state.doc.length)
@@ -76,9 +130,10 @@ function focus(position = 0) {
 }
 
 defineExpose({
-  getText: () => view.state.doc.toString(),
   replace,
   focus,
+  foldAll: () => foldAll(view),
+  unfoldAll: () => unfoldAll(view),
   selectAll() {
     view.focus()
     selectAll(view)
@@ -94,15 +149,20 @@ defineExpose({
 .json-editor { min-width: 0; background: white; }
 .json-editor :deep(.cm-editor) { height: 100%; color: #202124; }
 .json-editor :deep(.cm-editor.cm-focused) { outline: none; }
-.json-editor :deep(.cm-scroller) { font: 15px/1.55 var(--mono); }
-.json-editor :deep(.cm-content) { padding: 7px 0; caret-color: #13141a; }
-.json-editor :deep(.cm-line) { padding: 0 9px 0 6px; }
-.json-editor :deep(.tok-propertyName), .json-editor :deep(.tok-string) { color: #875298; }
-.json-editor :deep(.tok-number) { color: #1867a6; }
-.json-editor :deep(.tok-bool), .json-editor :deep(.tok-keyword) { color: #bd651b; }
-.json-editor :deep(.cm-placeholder) { color: #89909d; font: 14px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
-.json-editor :deep(.cm-gutters) { background: #f7f7f7; border-right: 1px solid #ddd; color: #858992; }
-.json-editor :deep(.cm-lineNumbers .cm-gutterElement) { padding: 0 2px 0 8px; min-width: 26px; }
+.json-editor :deep(.cm-scroller) { font: 14px/1.65 var(--mono); overscroll-behavior-x: contain; }
+.json-editor :deep(.cm-content) { padding: 12px 0; caret-color: var(--ink); }
+.json-editor :deep(.cm-line) { padding: 0 12px 0 10px; }
+.json-editor :deep(.cm-activeLine) { background: transparent; }
+.json-editor :deep(.cm-focused .cm-activeLine) { background: #f5f6ff; }
+.json-editor :deep(.cm-line.json-error-line) { background: #fff0ef; }
+.json-editor :deep(.json-error-char) { background: #ffd3cc; text-decoration: underline wavy #c5362d; }
+.json-editor :deep(.tok-propertyName) { color: #334db1; }
+.json-editor :deep(.tok-string) { color: #087355; }
+.json-editor :deep(.tok-number) { color: #ae4909; }
+.json-editor :deep(.tok-bool), .json-editor :deep(.tok-keyword) { color: #8936a8; }
+.json-editor :deep(.cm-placeholder) { color: #777e91; font: 14px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
+.json-editor :deep(.cm-gutters) { background: #fafbfe; border-right: 1px solid #edf0f6; color: #7a8195; }
+.json-editor :deep(.cm-lineNumbers .cm-gutterElement) { padding: 0 4px 0 8px; min-width: 26px; }
 .json-editor :deep(.cm-foldGutter .cm-gutterElement) { padding: 0 3px 0 0; }
 .json-editor :deep(.cm-foldGutter img) { width: 13px; height: 13px; vertical-align: middle; opacity: .45; }
 .json-editor :deep(.cm-foldGutter img:hover) { opacity: 1; }

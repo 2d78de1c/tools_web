@@ -18,8 +18,11 @@
     "@codemirror/view": "^6.43.4",
     "@lezer/highlight": "^1.2.3",
     "@noble/hashes": "^2.4.0",
+    "curlconverter": "^4.12.0",
+    "highlight.js": "^11.12.0",
     "naive-ui": "^2.45.3",
-    "vue": "^3.5.46"
+    "vue": "^3.5.46",
+    "web-tree-sitter": "^0.24.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
@@ -28,5 +31,10 @@
   },
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
+  },
+  "overrides": {
+    "yamljs": {
+      "glob": "^14.0.9"
+    }
   }
 }

@@ -19,7 +19,8 @@ const legacyRoutes = [
 const contentTypes = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8'
+  '.css': 'text/css; charset=utf-8',
+  '.wasm': 'application/wasm'
 }
 
 function createStaticServer(mount) {
@@ -87,6 +88,27 @@ for (const mount of ['/', '/tools/']) {
 
       const missing = await request.get(new URL('missing-page', homeURL).href)
       expect(missing.status()).toBe(404)
+    })
+
+    test('JSON 和 cURL 按需加载，转换库的 WebAssembly 文件来自当前挂载目录', async ({ page }) => {
+      const wasm = []
+      page.on('response', response => {
+        if (response.url().endsWith('.wasm')) wasm.push(response)
+      })
+      await page.goto(homeURL + '#json')
+      await page.getByRole('button', { name: '载入示例' }).click()
+      await expect(page.getByRole('status')).toHaveText('JSON 语法有效')
+      expect(wasm).toHaveLength(0)
+
+      await page.getByRole('link', { name: 'cURL 转 Python' }).click()
+      await page.getByLabel('cURL 命令').fill('curl -T sample.txt https://example.com/sample.txt')
+      const code = page.getByRole('region', { name: 'Python 代码' }).locator('pre')
+      await expect(code).toContainText("requests.put('https://example.com/sample.txt'")
+      expect(wasm).toHaveLength(2)
+      for (const response of wasm) {
+        expect(response.status()).toBe(200)
+        expect(response.url().startsWith(homeURL + 'assets/')).toBe(true)
+      }
     })
 
     for (const [legacyPath, hash, heading] of legacyRoutes) {
