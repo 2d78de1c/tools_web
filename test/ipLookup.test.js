@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { lookupIp, parsePublicIp } from '../src/services/ipLookup.js'
+import { lookupIp, parsePublicIp } from '../src/features/ip/ipLookup.js'
 
 test('接受公网 IPv4 和 IPv6，规范化 IPv6 写法', () => {
   assert.deepEqual(parsePublicIp(' 8.8.4.4 '), { address: '8.8.4.4', version: 'IPv4' })

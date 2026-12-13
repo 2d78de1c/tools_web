@@ -3,8 +3,9 @@ import { computed, onActivated, onDeactivated, ref, shallowRef, watch } from 'vu
 import { NButton, NCode } from 'naive-ui'
 import hljs from 'highlight.js/lib/core'
 import python from 'highlight.js/lib/languages/python'
-import ToolIcon from './ToolIcon.vue'
-import { cancelPendingCopy, copyText } from '../services/copyText.js'
+import ToolIcon from '../../shared/ToolIcon.vue'
+import { cancelPendingCopy, copyText } from '../../shared/copyText.js'
+import { downloadText } from '../../shared/downloadText.js'
 
 const highlighter = hljs.newInstance()
 highlighter.registerLanguage('python', python)
@@ -31,7 +32,7 @@ const output = ref(null)
 const feedback = ref('')
 const convert = shallowRef(null)
 const loadFailed = ref(false)
-import('../services/curlToPython.js')
+import('./curlToPython.js')
   .then(({ curlToPython }) => { convert.value = curlToPython })
   .catch(() => { loadFailed.value = true })
 
@@ -70,12 +71,7 @@ async function copy() {
 }
 
 function save() {
-  const file = new Blob([result.value.code + '\n'], { type: 'text/x-python;charset=utf-8' })
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(file)
-  link.download = 'request.py'
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  downloadText('request.py', result.value.code + '\n', 'text/x-python')
 }
 </script>
 
@@ -128,7 +124,7 @@ function save() {
   <div v-if="result.warnings?.length" class="warnings" role="status">
     <p v-for="warning in result.warnings" :key="warning">{{ warning }}</p>
   </div>
-  <p class="privacy">由 curlconverter 在本机转换，不执行命令或发送目标请求。运行前请检查代码，分享前请移除 Cookie、令牌等敏感信息。</p>
+  <p class="privacy">转换在浏览器本地完成，不执行命令或发送目标请求。运行前请检查代码，分享前请移除 Cookie、令牌等敏感信息。</p>
 </template>
 
 <style scoped>

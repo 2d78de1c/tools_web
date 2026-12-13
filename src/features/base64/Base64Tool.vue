@@ -1,9 +1,9 @@
 <script setup>
 import { onDeactivated, ref, shallowRef } from 'vue'
 import { NButton } from 'naive-ui'
-import ToolIcon from './ToolIcon.vue'
-import { convertBase64 } from '../services/terminalTools.js'
-import { cancelPendingCopy, copyText } from '../services/copyText.js'
+import ToolIcon from '../../shared/ToolIcon.vue'
+import { convertBase64 } from './base64.js'
+import { cancelPendingCopy, copyText } from '../../shared/copyText.js'
 
 const plain = ref('')
 const encoded = ref('')

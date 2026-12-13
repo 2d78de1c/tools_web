@@ -2,12 +2,13 @@
 import { computed, onActivated, onBeforeUnmount, onDeactivated, ref, shallowRef } from 'vue'
 import { Text } from '@codemirror/state'
 import JsonEditor from './JsonEditor.vue'
-import ToolIcon from './ToolIcon.vue'
-import { jsonDiagnostic } from '../services/jsonDiagnostic.js'
-import { processJson } from '../services/terminalTools.js'
-import { cancelPendingCopy, writeClipboard } from '../services/copyText.js'
-import trash from '../assets/octicons/trash.svg'
-import grip from '../assets/octicons/grabber.svg'
+import ToolIcon from '../../shared/ToolIcon.vue'
+import { jsonDiagnostic } from './jsonDiagnostic.js'
+import { processJson } from './json.js'
+import { cancelPendingCopy, writeClipboard } from '../../shared/copyText.js'
+import { downloadText } from '../../shared/downloadText.js'
+import trash from '../../assets/octicons/trash.svg'
+import grip from '../../assets/octicons/grabber.svg'
 
 const actions = {
   format: '校验 / 格式化', compress: '压缩', escape: '转义', unescape: '去转义',
@@ -184,12 +185,8 @@ function save() {
   const text = doc.value.toString()
   let isJson = true
   try { JSON.parse(text) } catch { isJson = false }
-  const file = new Blob([text], { type: (isJson ? 'application/json' : 'text/plain') + ';charset=utf-8' })
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(file)
-  link.download = isJson ? 'result.json' : 'result.txt'
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  if (isJson) downloadText('result.json', text, 'application/json')
+  else downloadText('result.txt', text, 'text/plain')
 }
 </script>
 

@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
@@ -15,19 +14,8 @@ const legacyPaths = {
 export default defineConfig({
   base: './',
   build: { license: { fileName: 'licenses.md' } },
-  // Keep curlconverter's parser import visible to the plugin in dev as well as production.
-  optimizeDeps: { exclude: ['curlconverter'], include: ['web-tree-sitter'] },
   plugins: [
     vue(),
-    {
-      name: 'curlconverter-wasm-urls',
-      enforce: 'pre',
-      resolveId(source, importer) {
-        if (source === './Parser.js' && importer?.split('?')[0].endsWith('/curlconverter/dist/src/shell/tokenizer.js')) {
-          return fileURLToPath(new URL('./src/services/curlWebParser.js', import.meta.url))
-        }
-      }
-    },
     {
       name: 'legacy-tool-links',
       apply: 'build',

@@ -66,28 +66,14 @@ a { color: var(--accent); }
   .processing-status { position: absolute; right: 0; top: -21px; font-size: 11px; padding: 2px 8px; }
 }
 
-.tool-panes { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-.tool-panes > * { min-width: 0; }
-.pane-title { display: flex; align-items: center; gap: 9px; margin: 0; color: var(--ink); font-size: 17px; line-height: 1.4; font-weight: 650; }
-.pane-title svg { color: var(--accent); flex: none; }
-.pane-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 19px; }
-.pane-label { display: block; margin-bottom: 7px; color: var(--ink); font-size: 13px; font-weight: 600; }
-.pane-empty { display: grid; align-content: center; justify-items: center; gap: 8px; min-height: 166px; padding: 20px 14px; text-align: center; color: var(--muted); background: #f7f7fc; border: 1px dashed #dedfed; border-radius: 9px; font-size: 13px; line-height: 1.6; }
-.pane-empty > svg { color: var(--accent); }
-.pane-empty p { margin: 0; }
-@media (max-width: 800px) {
-  .tool-panes { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-  .pane-empty { min-height: 116px; }
-}
-
-/* Reserve more vertical space for the JSON editor. */
-.json-workspace { padding-block: 22px 16px; }
-.json-workspace .page-heading { padding: 10px 0 20px; }
-.json-workspace .page-heading h1 { font-size: 32px; }
-.json-workspace .page-heading p { margin-top: 6px; }
+/* Reserve more vertical space for editors. */
+.compact-workspace { padding-block: 22px 16px; }
+.compact-workspace .page-heading { padding: 10px 0 20px; }
+.compact-workspace .page-heading h1 { font-size: 32px; }
+.compact-workspace .page-heading p { margin-top: 6px; }
 @media (max-width: 760px) {
-  .json-workspace { padding-top: 18px; }
-  .json-workspace .page-heading { padding: 9px 0 14px; }
-  .json-workspace .page-heading h1 { font-size: 26px; }
-  .json-workspace .page-heading p { display: none; }
+  .compact-workspace { padding-top: 18px; }
+  .compact-workspace .page-heading { padding: 9px 0 14px; }
+  .compact-workspace .page-heading h1 { font-size: 26px; }
+  .compact-workspace .page-heading p { display: none; }
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { jsonDiagnostic } from '../src/services/jsonDiagnostic.js'
+import { jsonDiagnostic } from '../src/features/json/jsonDiagnostic.js'
 
 test('JSON 校验定位缺失值和尾随逗号，浏览器未给出偏移时也能定位', () => {
   for (const [text, line, column, hint] of [

@@ -90,7 +90,7 @@ for (const mount of ['/', '/tools/']) {
       expect(missing.status()).toBe(404)
     })
 
-    test('JSON 和 cURL 按需加载，转换库的 WebAssembly 文件来自当前挂载目录', async ({ page }) => {
+    test('JSON 和 cURL 按需加载，cURL 从当前目录载入 WASM 后可断网转换', async ({ page, context }) => {
       const wasm = []
       page.on('response', response => {
         if (response.url().endsWith('.wasm')) wasm.push(response)
@@ -101,7 +101,8 @@ for (const mount of ['/', '/tools/']) {
       expect(wasm).toHaveLength(0)
 
       await page.getByRole('link', { name: 'cURL 转 Python' }).click()
-      await page.getByLabel('cURL 命令').fill('curl -T sample.txt https://example.com/sample.txt')
+      const command = page.getByLabel('cURL 命令')
+      await command.fill('curl -T sample.txt https://example.com/sample.txt')
       const code = page.getByRole('region', { name: 'Python 代码' }).locator('pre')
       await expect(code).toContainText("requests.put('https://example.com/sample.txt'")
       expect(wasm).toHaveLength(2)
@@ -109,6 +110,11 @@ for (const mount of ['/', '/tools/']) {
         expect(response.status()).toBe(200)
         expect(response.url().startsWith(homeURL + 'assets/')).toBe(true)
       }
+
+      await context.setOffline(true)
+      await command.fill(`curl https://example.com/items --json '{"price":0.1234567890123456789}'`)
+      await expect(code).toContainText("requests.post('https://example.com/items'")
+      await expect(code).toContainText('0.1234567890123456789')
     })
 
     for (const [legacyPath, hash, heading] of legacyRoutes) {

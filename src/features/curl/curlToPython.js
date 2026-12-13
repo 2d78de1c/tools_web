@@ -1,5 +1,4 @@
-// Import just the official requests generator, without the other language backends.
-import { toPythonWarn } from 'curlconverter/dist/src/generators/python/python.js'
+import { toPythonWarn } from '../../vendor/curlconverter/generators/python/python.js'
 
 const warningMessages = new Map([
   ['repeated-header', '同名请求头重复，requests 只会发送最后一项。'],
@@ -10,7 +9,7 @@ const warningMessages = new Map([
 ])
 
 function conversionError(error) {
-  // The upstream diagnostic may include the whole command, including credentials.
+  // Parser diagnostics may contain the whole command, including credentials.
   const message = error.message.split('\n')[0]
   if (message.startsWith('Bash parsing error')) return '无法解析 Bash 命令，请检查引号是否闭合、换行符和参数。'
   if (message.startsWith('no URL')) return '请补充请求地址。'

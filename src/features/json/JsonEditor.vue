@@ -6,7 +6,7 @@ import { defaultKeymap, history, historyKeymap, isolateHistory, selectAll } from
 import { bracketMatching, foldAll, foldGutter, foldInside, foldKeymap, foldService, syntaxHighlighting, syntaxTree, unfoldAll } from '@codemirror/language'
 import { json } from '@codemirror/lang-json'
 import { classHighlighter } from '@lezer/highlight'
-import triangle from '../assets/octicons/triangle-down.svg'
+import triangle from '../../assets/octicons/triangle-down.svg'
 
 const props = defineProps({
   wrap: Boolean,

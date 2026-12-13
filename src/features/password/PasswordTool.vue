@@ -1,9 +1,9 @@
 <script setup>
 import { nextTick, onDeactivated, ref } from 'vue'
 import { NButton, NCard, NCheckbox, NCheckboxGroup, NInput } from 'naive-ui'
-import ToolIcon from './ToolIcon.vue'
-import { cancelPendingCopy, copyText } from '../services/copyText.js'
-import { generatePasswords, PASSWORD_SYMBOLS } from '../services/terminalTools.js'
+import ToolIcon from '../../shared/ToolIcon.vue'
+import { cancelPendingCopy, copyText } from '../../shared/copyText.js'
+import { generatePasswords, PASSWORD_SYMBOLS } from './password.js'
 
 const characterSets = [
   { id: 'lower', sample: 'a-z', label: '小写字母', characters: 'abcdefghijklmnopqrstuvwxyz' },

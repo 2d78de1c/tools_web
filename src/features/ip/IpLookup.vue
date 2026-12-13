@@ -1,8 +1,8 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { NAlert, NButton, NCard, NInput, NSpin } from 'naive-ui'
-import ToolIcon from './ToolIcon.vue'
-import { lookupIp } from '../services/ipLookup.js'
+import ToolIcon from '../../shared/ToolIcon.vue'
+import { lookupIp } from './ipLookup.js'
 
 const LOOKUP_TIMEOUT = 8000
 const resultFields = [
